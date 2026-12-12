@@ -4,406 +4,212 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>北小泳隊行事曆 (NTUEEES)</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Noto Sans TC', sans-serif;
-            background-color: #f8f9fa;
-            color: #212529;
-        }
-
-        .container {
-            max-width: 800px;
-        }
-
-        .page-title {
-            line-height: 1.2;
-        }
-
-        .table-schedule {
-            background: #fff;
-        }
-
-        .table-schedule.table-bordered,
-        .table-schedule.table-bordered th,
-        .table-schedule.table-bordered td {
-            border-color: #000 !important;
-        }
-
-        .table-schedule th,
-        .table-schedule td {
-            vertical-align: top;
-            word-break: break-word;
-        }
-
-        .brand-tagline {
-            letter-spacing: 0.02em;
-        }
-
-        .col-date {
-            min-width: 120px;
-        }
-
-        .col-activity {
-            min-width: 220px;
-        }
-
-        .col-notes {
-            min-width: 180px;
-        }
-
-        .header-banner {
-            width: 100%;
-        }
-
-        .top-nav {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-        }
-
-        .nav-actions {
-            display: flex;
-            align-items: center;
-        }
-
-        .nav-actions .btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-        }
-
-        .nav-actions svg {
-            width: 30px;
-            height: 30px;
-        }
-
-        /* Small screens: let the banner drop to next line so it keeps its size */
-        .top-nav .header-banner {
-            flex: 1 1 100%;
-            margin-top: 0.5rem;
-        }
-
-        @media (min-width: 576px) {
-            .top-nav {
-                flex-wrap: nowrap;
-            }
-
-            .top-nav .header-banner {
-                flex: 1 1 auto;
-                margin-top: 0;
-            }
-        }
-
-        .header-banner-img {
-            display: block;
-            width: 100%;
-            height: auto;
-            max-width: 430px;
-            margin-left: auto;
-            margin-right: 0;
-        }
-
-        /* Minimal design target: iPhone Pro Max CSS viewport width 430px */
-        @media (max-width: 430px) {
-            .page-title {
-                font-size: 1.1rem;
-            }
-
-            .table-schedule {
-                font-size: 0.9rem;
-                table-layout: fixed;
-            }
-
-            .col-date {
-                min-width: 0;
-                width: 30%;
-            }
-
-            .col-activity {
-                min-width: 0;
-                width: 38%;
-            }
-
-            .col-notes {
-                min-width: 0;
-                width: 32%;
-            }
-        }
-    </style>
+    <title>動態行事曆 | 北小泳隊 (NTUEEES)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" crossorigin href="./assets/swim-theme-Baubsr25.css">
 </head>
 
-<body>
-    <div class="container py-3">
-        <nav class="top-nav mb-3">
-            <div class="nav-actions">
-                <a id="gcalSubscribeBtn" href="#" target="_blank" class="btn btn-outline-primary btn-sm d-none" aria-label="加入 Google 行事曆" title="加入 Google 行事曆">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg>
-                </a>
-                <button id="shareLinkBtn" type="button" class="btn btn-outline-secondary btn-sm ml-2" aria-label="分享連結" title="分享連結">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M10 13a5 5 0 0 1 0-7l1.5-1.5a5 5 0 0 1 7 7L17 13"></path>
-                        <path d="M14 11a5 5 0 0 1 0 7L12.5 19.5a5 5 0 0 1-7-7L7 11"></path>
-                    </svg>
+<body class="swim-page">
+    <!-- Header -->
+    <header class="swim-header">
+        <div class="swim-header-brand">
+            <img src="./images/ntueees-logo.png" alt="北小泳隊隊徽" class="swim-header-logo" width="46" height="46" fetchpriority="high">
+            <div>
+                <div class="swim-header-eyebrow">NTUEEES · SWIM TEAM</div>
+                <div class="swim-header-name">國北教大實小 游泳隊</div>
+                <div class="swim-header-sub">動態行事曆 · 未來 6 個月</div>
+            </div>
+        </div>
+
+        <div class="swim-header-actions">
+            <!-- Calendar Subscribe Button (hidden until a safe Google Calendar link exists) -->
+            <a id="gcalSubscribeBtn" href="#" target="_blank" rel="noopener" class="swim-btn-ghost d-none">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+                加入行事曆
+            </a>
+
+            <!-- Logged Out State -->
+            <div id="g_id_onload"
+                data-client_id="248277490961-3ndv3e37se5i5s92tnrt7dg90d0jj2ih.apps.googleusercontent.com"
+                data-callback="handleCredentialResponse" data-auto_prompt="false">
+            </div>
+            <div class="g_id_signin" id="googleSignInBtn" data-type="standard" data-size="medium"
+                data-theme="outline" data-text="signin" data-shape="pill" data-logo_alignment="left">
+            </div>
+
+            <!-- Logged In State -->
+            <div id="userProfile" class="swim-user d-none">
+                <button type="button" class="swim-avatar-btn" id="userMenuBtn" aria-expanded="false" aria-controls="userMenu" aria-label="開啟使用者帳號選單">
+                    <img id="userAvatar" src="" alt="" class="swim-avatar" width="34" height="34" referrerpolicy="no-referrer">
                 </button>
-            </div>
-            <div class="header-banner">
-                <img class="header-banner-img" src="./images/logo_1121x203.png" alt="北小泳隊" />
-            </div>
-        </nav>
-
-        <div id="loadingState" class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
-                <span class="sr-only">Loading...</span>
-            </div>
-            <p class="mt-3 text-muted mb-0">正在同步行事曆...</p>
-        </div>
-
-        <div id="errorState" class="d-none text-center py-5">
-            <div class="alert alert-danger">無法載入行事曆，請檢查網路連線。</div>
-            <button onclick="location.reload()" class="btn btn-primary">重新嘗試</button>
-        </div>
-
-        <main id="calendarContainer" class="d-none">
-            <div class="table-responsive">
-                <table class="table table-bordered table-sm table-schedule">
-                    <thead class="thead-light">
-                        <tr>
-                            <th scope="col" class="col-date">日期</th>
-                            <th scope="col" class="col-activity">活動事項</th>
-                            <th scope="col" class="col-notes">說明</th>
-                        </tr>
-                    </thead>
-                    <tbody id="calendarRows"></tbody>
-                </table>
-            </div>
-
-            <section id="supplementSection" class="d-none mt-4">
-                <h2 class="h6 font-weight-bold mb-2">補充游泳賽事資訊</h2>
-                <div class="table-responsive">
-                    <table class="table table-bordered table-sm table-schedule">
-                        <thead class="thead-light">
-                            <tr>
-                                <th scope="col" class="col-date">日期</th>
-                                <th scope="col" class="col-activity">活動事項</th>
-                                <th scope="col" class="col-notes">說明</th>
-                            </tr>
-                        </thead>
-                        <tbody id="supplementRows"></tbody>
-                    </table>
+                <div class="swim-menu" id="userMenu">
+                    <div class="swim-menu-name" id="userName">User</div>
+                    <button type="button" class="swim-menu-item" id="signOutBtn">登出 (Sign Out)</button>
                 </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="swim-main" id="contentWrapper">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+            <h1 class="swim-section-title" style="margin:0;">北小泳隊動態行事曆</h1>
+            <span id="calendarRangeHint" class="swim-field-hint" style="margin:0;font-weight:600;color:var(--swim-navy);"></span>
+        </div>
+
+        <div id="loadingState" class="swim-state">
+            <div class="swim-spinner" role="progressbar" aria-label="正在同步行事曆"></div>
+            正在同步未來 6 個月行事曆...
+        </div>
+
+        <div id="errorState" class="d-none swim-state" role="alert">
+            <div class="swim-alert">無法載入行事曆，請檢查網路連線。</div>
+            <button type="button" id="retryBtn" class="swim-btn swim-btn-sm">重新嘗試</button>
+        </div>
+
+        <div id="calendarContainer" class="d-none">
+            <div id="calendarRows"></div>
+
+            <section id="supplementSection" class="d-none" aria-labelledby="supplementHeading" style="margin-top:18px;">
+                <h2 id="supplementHeading" class="swim-section-title">補充游泳賽事資訊（未來 6 個月）</h2>
+                <div id="supplementRows"></div>
             </section>
-        </main>
-    </div>
+        </div>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="swim-tabs" aria-label="主要導覽">
+        <a class="swim-tab" href="checkin.html">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" ry="1" />
+                <path d="M9 12l2 2 4-4" />
+            </svg>
+            <span>點名</span>
+        </a>
+        <a class="swim-tab" href="duty.html">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 00-3-3.87" />
+                <path d="M16 3.13a4 4 0 010 7.75" />
+            </svg>
+            <span>值班表</span>
+        </a>
+        <a class="swim-tab active" href="calendar.html" aria-current="page">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>行事曆</span>
+        </a>
+        <a class="swim-tab" href="index.html">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+            </svg>
+            <span>LINE通知</span>
+        </a>
+    </nav>
+
+    <script src="./js/auth.js"></script>
+    <script src="./js/calendar-utils.js"></script>
+    <script>
+        document.addEventListener("click", function (e) {
+            const menu = document.getElementById("userMenu");
+            const menuBtn = document.getElementById("userMenuBtn");
+            if (!menu || !menuBtn) return;
+            if (menuBtn.contains(e.target)) {
+                const isOpen = menu.classList.toggle("open");
+                menuBtn.setAttribute("aria-expanded", String(isOpen));
+            } else if (!menu.contains(e.target)) {
+                menu.classList.remove("open");
+                menuBtn.setAttribute("aria-expanded", "false");
+            }
+        });
+
+        const signOutBtn = document.getElementById("signOutBtn");
+        if (signOutBtn) signOutBtn.addEventListener("click", signOut);
+
+        const retryBtn = document.getElementById("retryBtn");
+        if (retryBtn) retryBtn.addEventListener("click", () => location.reload());
+    </script>
 
     <script>
-        // const ENDPOINT = "./calendar.json";
-        const ENDPOINT = "https://script.google.com/macros/s/AKfycbwZ3lJiG6fsmgCp2CVC9gKshkhSkRDoMpq7f0XRMxyncbtMaEJC8MtOorfGiNilE_U/exec?q=calendar";
-        function escapeHtml(value) {
-            return String(value ?? "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/\"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
+        const ENDPOINT = "https://script.google.com/macros/s/AKfycbzIuEVW5933NmQk9vpgqR0dXR1aZ-N-xGFHiWLtTBT0Jmv2Kskr1Q919MEfqJrfjoBEjg/exec?q=calendar";
 
-        function formatEventCellHtml(eventValue) {
-            const raw = String(eventValue ?? "").trim();
-            const cleaned = raw.replace(/^\s*[o○]\s*/i, "").trim();
-            return `○ ${escapeHtml(cleaned || raw)}`;
-        }
+        window.initPage = function () {
+            initCalendar();
+        };
 
-        function parseYmdToLocalDate(dateStr) {
-            // Expects YYYY-MM-DD. Uses local date to avoid timezone shifting.
-            const match = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(String(dateStr ?? ""));
-            if (!match) return null;
-            const year = Number(match[1]);
-            const month = Number(match[2]);
-            const day = Number(match[3]);
-            const d = new Date(year, month - 1, day);
-            return Number.isNaN(d.getTime()) ? null : d;
-        }
-
-        function formatSingleDate(d) {
-            const weekday = ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
-            const y = d.getFullYear();
-            const m = String(d.getMonth() + 1).padStart(2, "0");
-            const dd = String(d.getDate()).padStart(2, "0");
-            return { y, m, dd, weekday, textFull: `${y}/${m}/${dd}(${weekday})`, textShort: `${m}/${dd}(${weekday})` };
-        }
-
-        function formatDateCellHtml(dateStr, endDateStr) {
-            const startDate = parseYmdToLocalDate(dateStr);
-            if (!startDate) return escapeHtml(dateStr);
-
-            const startFmt = formatSingleDate(startDate);
-            const endDate = endDateStr ? parseYmdToLocalDate(endDateStr) : null;
-            if (!endDate) return escapeHtml(startFmt.textFull);
-
-            const endFmt = formatSingleDate(endDate);
-            const endText = startFmt.y === endFmt.y ? endFmt.textShort : endFmt.textFull;
-            // Requirement: date on one line with '~' after date; end_date on the next line.
-            return `${escapeHtml(startFmt.textFull)}~<br>${escapeHtml(endText)}`;
-        }
-
-        function compareByDateAsc(a, b) {
-            const da = parseYmdToLocalDate(a?.date);
-            const db = parseYmdToLocalDate(b?.date);
-            if (da && db) return da.getTime() - db.getTime();
-            if (da && !db) return -1;
-            if (!da && db) return 1;
-            return String(a?.date ?? "").localeCompare(String(b?.date ?? ""), "zh-Hant");
-        }
-
-        function filterUpcoming(events) {
-            const now = new Date();
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-            return (events ?? []).filter(ev => {
-                const effectiveEnd = parseYmdToLocalDate(ev?.end_date || ev?.date);
-                if (!effectiveEnd) return true;
-                return today.getTime() <= effectiveEnd.getTime();
-            });
-        }
-
-        function renderTableRows(targetTbody, events) {
-            if (!targetTbody) return;
-            const now = new Date();
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-            targetTbody.innerHTML = events.map(ev => {
-            const activityHtml = formatEventCellHtml(ev?.event);
-                const location = escapeHtml(ev?.location ?? "");
-                const desc = escapeHtml(ev?.description ?? "");
-
-                const notesParts = [location, desc].filter(Boolean);
-                const notesHtml = notesParts.length ? notesParts.join("<br>") : "";
-
-                const dateCell = formatDateCellHtml(ev?.date, ev?.end_date);
-
-                const effectiveEnd = parseYmdToLocalDate(ev?.end_date || ev?.date);
-                const isPast = Boolean(effectiveEnd) && today.getTime() > effectiveEnd.getTime();
-                const rowClass = isPast ? "table-secondary text-muted" : "";
-
-                return `
-                    <tr class="${rowClass}">
-                        <td>${dateCell}</td>
-                        <td>${activityHtml}</td>
-                        <td>${notesHtml}</td>
-                    </tr>
-                `;
-            }).join("");
-        }
-
-        function normalizeCalendarData(data) {
-            if (!data || typeof data !== "object") {
-                return { mainEvents: [], supplementEvents: [] };
+        function renderTableRows(targetEl, events, now) {
+            if (!targetEl) return;
+            if (!events || events.length === 0) {
+                targetEl.innerHTML = '<div class="swim-admin-empty">未來 6 個月內暫無已排定之活動行程。</div>';
+                return;
             }
-
-            // New format (preferred): { teamCalendar: [...], supplementCalendar: [...] }
-            // Also accept a common misspelling: teamCaldendar
-            const teamArr = Array.isArray(data.teamCalendar)
-                ? data.teamCalendar
-                : (Array.isArray(data.teamCaldendar) ? data.teamCaldendar : null);
-            const supplementArr = Array.isArray(data.supplementCalendar) ? data.supplementCalendar : null;
-
-            if (teamArr || supplementArr) {
-                return {
-                    mainEvents: (teamArr ?? []).slice(),
-                    supplementEvents: (supplementArr ?? []).slice(),
-                };
-            }
-
-            // Legacy format: { calendar: [...] } with optional `type`
-            if (Array.isArray(data.calendar)) {
-                const all = data.calendar.slice();
-                const hasType = all.some(ev => ev && ev.type != null);
-
-                if (!hasType) {
-                    return { mainEvents: all, supplementEvents: [] };
-                }
-
-                const supplementEvents = all.filter(ev => String(ev?.type ?? "").toLowerCase() === "supplement");
-                const mainEvents = all.filter(ev => String(ev?.type ?? "").toLowerCase() !== "supplement");
-                return { mainEvents, supplementEvents };
-            }
-
-            return { mainEvents: [], supplementEvents: [] };
+            targetEl.innerHTML = events.map(ev => buildEventCardHtml(ev, now)).join("");
         }
 
-        async function init() {
+        async function initCalendar() {
             const loadingEl = document.getElementById("loadingState");
             const errorEl = document.getElementById("errorState");
             const containerEl = document.getElementById("calendarContainer");
             const calendarRowsEl = document.getElementById("calendarRows");
             const supplementSectionEl = document.getElementById("supplementSection");
             const supplementRowsEl = document.getElementById("supplementRows");
+            const rangeHintEl = document.getElementById("calendarRangeHint");
             const gcalBtn = document.getElementById("gcalSubscribeBtn");
-            const shareBtn = document.getElementById("shareLinkBtn");
 
-            if (shareBtn) {
-                shareBtn.addEventListener("click", async () => {
-                    const url = window.location.href;
-                    const title = document.title;
-
-                    try {
-                        if (navigator.share) {
-                            await navigator.share({ title, url });
-                            return;
-                        }
-                    } catch (_) {
-                        // ignore share cancellation
-                    }
-
-                    try {
-                        if (navigator.clipboard && navigator.clipboard.writeText) {
-                            await navigator.clipboard.writeText(url);
-                            const prevTitle = shareBtn.title;
-                            shareBtn.title = "已複製連結";
-                            setTimeout(() => (shareBtn.title = prevTitle), 1500);
-                            return;
-                        }
-                    } catch (_) {
-                        // ignore clipboard failures
-                    }
-                }, { once: true });
+            const now = new Date();
+            const win = getUpcomingWindow(now, FIXED_UPCOMING_MONTHS);
+            if (rangeHintEl) {
+                rangeHintEl.textContent = `📅 顯示未來 ${FIXED_UPCOMING_MONTHS} 個月：${win.label}`;
             }
 
+            loadingEl.classList.remove("d-none");
+
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 15000);
+            const timeoutId = setTimeout(() => controller.abort(), 20000);
 
             try {
-                const response = await fetch(ENDPOINT, { signal: controller.signal, cache: "no-store" });
+                const response = await fetch(ENDPOINT, {
+                    signal: controller.signal,
+                    cache: "no-store"
+                });
                 if (!response.ok) throw new Error("Network response error");
                 const data = await response.json();
+                if (!data || typeof data !== "object" || data.ok === false) {
+                    throw new Error((data && data.error) || "Invalid data format");
+                }
 
                 const normalized = normalizeCalendarData(data);
                 const rawMainEvents = normalized.mainEvents.slice().sort(compareByDateAsc);
                 const rawSupplementEvents = normalized.supplementEvents.slice().sort(compareByDateAsc);
 
-                if (!rawMainEvents.length && !rawSupplementEvents.length) {
-                    throw new Error("Invalid data format");
-                }
+                const mainEvents = filterUpcoming(rawMainEvents, now, FIXED_UPCOMING_MONTHS);
+                const supplementEvents = filterUpcoming(rawSupplementEvents, now, FIXED_UPCOMING_MONTHS);
 
-                const mainEvents = filterUpcoming(rawMainEvents);
-                const supplementEvents = filterUpcoming(rawSupplementEvents);
+                renderTableRows(calendarRowsEl, mainEvents, now);
 
-                renderTableRows(calendarRowsEl, mainEvents);
-
-                if (supplementEvents.length) {
-                    renderTableRows(supplementRowsEl, supplementEvents);
+                if (supplementEvents.length > 0) {
+                    renderTableRows(supplementRowsEl, supplementEvents, now);
                     supplementSectionEl.classList.remove("d-none");
+                } else {
+                    supplementSectionEl.classList.add("d-none");
                 }
 
-                if (data.googleCalendarLink && gcalBtn) {
+                if (
+                    data.googleCalendarLink &&
+                    /^https:\/\/calendar\.google\.com\//i.test(String(data.googleCalendarLink)) &&
+                    gcalBtn
+                ) {
                     gcalBtn.href = data.googleCalendarLink;
                     gcalBtn.classList.remove("d-none");
                 }
@@ -419,7 +225,7 @@
             }
         }
 
-        init();
+        checkLoginStatus();
     </script>
 </body>
 

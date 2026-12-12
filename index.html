@@ -1,202 +1,254 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-TW">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>NTUEEES LINE Notification</title>
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
-    <style>
-        body {
-            touch-action: manipulation;
-        }
-
-        .message-preview {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background-color: #f8f9fa;
-            border: 1px solid #ced4da;
-            border-radius: 0.25rem;
-            padding: 0.75rem;
-            white-space: pre-wrap;
-            word-wrap: break-word;
-            min-height: 80px;
-            height: auto;
-            font-size: 16px;
-            margin-bottom: 15px;
-        }
-
-        .container {
-            padding-top: 10px;
-            padding-bottom: 10px;
-        }
-
-        .card-header {
-            padding: 10px 15px;
-        }
-
-        .card-body {
-            padding: 15px;
-        }
-
-        .btn {
-            padding: 12px;
-            font-size: 16px;
-            margin-bottom: 15px;
-            border-radius: 8px;
-            width: 100%;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-
-        .card {
-            border-radius: 12px;
-            overflow: hidden;
-        }
-
-        .card-header {
-            padding: 15px;
-        }
-
-        @media (max-width: 767px) {
-            .container {
-                padding: 15px;
-            }
-
-            .card-body {
-                padding: 20px;
-            }
-
-            h4 {
-                font-size: 1.3rem;
-            }
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LINE 泳訓通知 | 北小泳隊 (NTUEEES)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="stylesheet" crossorigin href="./assets/swim-theme-Baubsr25.css">
 </head>
 
-<body class="bg-light">
-    <div class="container py-4"></div>
-        <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white">
-                <h4 class="mb-0"><i class="fab fa-line mr-2"></i>北小泳隊 - LINE 泳訓通知</h4>
+<body class="swim-page">
+    <!-- Header -->
+    <header class="swim-header">
+        <div class="swim-header-brand">
+            <img src="./images/ntueees-logo.png" alt="北小泳隊隊徽" class="swim-header-logo" width="46" height="46" fetchpriority="high">
+            <div>
+                <div class="swim-header-eyebrow">NTUEEES · SWIM TEAM</div>
+                <div class="swim-header-name">國北教大實小 游泳隊</div>
+                <div class="swim-header-sub">LINE 泳訓通知</div>
             </div>
-            <div class="card-body">
-                <div class="form-group">
-                    <label class="font-weight-bold">預覽通知</label>
-                    <div id="messagePreview" class="message-preview" aria-label="Message preview content">
-                        等我一下，載入訊息中...
-                    </div>
-                </div>
+        </div>
 
-                <div class="mb-3">
-                    <button id="copyBtn" class="btn btn-success" data-toggle="tooltip" href="https://line.me/R/"
-                        title="Copy to clipboard">
-                        <i class="fas fa-copy mr-1"></i>複製訊息並跳轉 LINE App
-                    </button>
-                </div>
+        <div class="swim-header-actions">
+            <!-- Logged Out State -->
+            <div id="g_id_onload"
+                data-client_id="248277490961-3ndv3e37se5i5s92tnrt7dg90d0jj2ih.apps.googleusercontent.com"
+                data-callback="handleCredentialResponse" data-auto_prompt="false">
+            </div>
+            <div class="g_id_signin" id="googleSignInBtn" data-type="standard" data-size="medium"
+                data-theme="outline" data-text="signin" data-shape="pill" data-logo_alignment="left">
+            </div>
 
-                <div>
-                    <a id="lineShareLink" target="_blank" href="#" class="btn btn-primary">
-                        <i class="fas fa-external-link-alt mr-1"></i>立馬分享 LINE
-                    </a>
+            <!-- Logged In State -->
+            <div id="userProfile" class="swim-user d-none">
+                <button type="button" class="swim-avatar-btn" id="userMenuBtn" aria-expanded="false" aria-controls="userMenu" aria-label="開啟使用者帳號選單">
+                    <img id="userAvatar" src="" alt="" class="swim-avatar" width="34" height="34" referrerpolicy="no-referrer">
+                </button>
+                <div class="swim-menu" id="userMenu">
+                    <div class="swim-menu-name" id="userName">User</div>
+                    <button type="button" class="swim-menu-item" id="signOutBtn">登出 (Sign Out)</button>
                 </div>
             </div>
         </div>
-    </div>
+    </header>
 
-    <!-- Hidden textarea for copy functionality -->
-    <textarea id="copyText" class="d-none"></textarea>
+    <main class="swim-main" id="mainContent">
+        <h1 class="swim-section-title">LINE 泳訓通知</h1>
 
-    <!-- jQuery and Bootstrap JS -->
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js"></script>
+        <section class="swim-panel" aria-labelledby="previewHeading">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                <h2 id="previewHeading" class="swim-label" style="margin:0;">預覽通知</h2>
+                <div role="group" aria-label="通知模式切換" style="display:flex;gap:6px;">
+                    <button type="button" id="modeDailyBtn" class="swim-btn-ghost" aria-pressed="false" style="padding:4px 10px;font-size:13px;">明日泳訓</button>
+                    <button type="button" id="modeWeeklyBtn" class="swim-btn-ghost" aria-pressed="false" style="padding:4px 10px;font-size:13px;">下週總覽</button>
+                </div>
+            </div>
+            <div id="messagePreview" class="swim-preview" role="region" aria-labelledby="previewHeading" tabindex="0">
+                等我一下，載入訊息中...
+            </div>
+
+            <button type="button" id="copyBtn" class="swim-btn" data-href="https://line.me/R/">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                    <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                </svg>
+                複製訊息並跳轉 LINE App
+            </button>
+
+            <a id="lineShareLink" target="_blank" rel="noopener" href="#" class="swim-btn line">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+                立馬分享 LINE
+            </a>
+        </section>
+    </main>
+
+    <div class="swim-toast" id="toast" role="status" aria-live="polite">已複製！</div>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="swim-tabs" aria-label="主要導覽">
+        <a class="swim-tab" href="checkin.html">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+                <rect x="9" y="3" width="6" height="4" rx="1" ry="1" />
+                <path d="M9 12l2 2 4-4" />
+            </svg>
+            <span>點名</span>
+        </a>
+        <a class="swim-tab" href="duty.html">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 00-3-3.87" />
+                <path d="M16 3.13a4 4 0 010 7.75" />
+            </svg>
+            <span>值班表</span>
+        </a>
+        <a class="swim-tab" href="calendar.html">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>行事曆</span>
+        </a>
+        <a class="swim-tab active" href="index.html" aria-current="page">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+            </svg>
+            <span>LINE通知</span>
+        </a>
+    </nav>
+
+    <!-- Shared Auth JS -->
+    <script src="./js/auth.js"></script>
 
     <script>
-        $(document).ready(function () {
-            // Initialize tooltips
-            $('[data-toggle="tooltip"]').tooltip();
-
-            // Fetch data with a longer timeout using AbortController
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
-
-            fetch("https://script.google.com/macros/s/AKfycbwZ3lJiG6fsmgCp2CVC9gKshkhSkRDoMpq7f0XRMxyncbtMaEJC8MtOorfGiNilE_U/exec", {
-                signal: controller.signal
-            })
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error("Network response was not ok");
-                    }
-                    return response.json();
-                })
-                .then(data => {
-                    clearTimeout(timeoutId);
-                    // Populate message preview
-                    $('#messagePreview').text(data.message);
-                    const encodedMessage = encodeURIComponent(data.message);
-                    $('#lineShareLink').attr('href', `https://line.me/R/share?text=${encodedMessage}`);
-                })
-                .catch(error => {
-                    clearTimeout(timeoutId);
-                    console.error("Error fetching data:", error);
-                    $('#messagePreview').text("Error loading message. Please try again later.");
-                });
-
-            // Copy button functionality
-            $('#copyBtn').click(function (e) {
-                e.preventDefault(); // Prevent default behavior
-                const textToCopy = $('#messagePreview').text();
-                const copyText = document.getElementById('copyText');
-                const href = $(this).attr('href');
-
-                // Set the text to copy
-                copyText.value = textToCopy;
-                copyText.classList.remove('d-none');
-                copyText.select();
-
-                try {
-                    // Try to use the clipboard API
-                    navigator.clipboard.writeText(textToCopy)
-                        .then(() => {
-                            showCopiedTooltip($(this));
-                            // Open href in a new tab instead of redirecting
-                            setTimeout(() => {
-                                window.open(href, '_blank');
-                            }, 500);
-                        })
-                        .catch(err => {
-                            // Fallback for clipboard API failure
-                            document.execCommand('copy');
-                            showCopiedTooltip($(this));
-                            setTimeout(() => {
-                                window.open(href, '_blank');
-                            }, 500);
-                        });
-                } catch (err) {
-                    // Fallback for older browsers
-                    document.execCommand('copy');
-                    showCopiedTooltip($(this));
-                    setTimeout(() => {
-                        window.open(href, '_blank');
-                    }, 500);
-                }
-
-                copyText.classList.add('d-none');
-            });
-
-            function showCopiedTooltip($button) {
-                $button.tooltip('hide')
-                    .attr('data-original-title', 'Copied!')
-                    .tooltip('show');
-
-                // Reset tooltip text after 1.5 seconds
-                setTimeout(function () {
-                    $button.tooltip('hide')
-                        .attr('data-original-title', 'Copy to clipboard')
-                        .tooltip('show');
-                }, 1500);
+        document.addEventListener("click", function (e) {
+            const menu = document.getElementById("userMenu");
+            const menuBtn = document.getElementById("userMenuBtn");
+            if (!menu || !menuBtn) return;
+            if (menuBtn.contains(e.target)) {
+                const isOpen = menu.classList.toggle("open");
+                menuBtn.setAttribute("aria-expanded", String(isOpen));
+            } else if (!menu.contains(e.target)) {
+                menu.classList.remove("open");
+                menuBtn.setAttribute("aria-expanded", "false");
             }
+        });
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const signOutBtn = document.getElementById("signOutBtn");
+            if (signOutBtn) signOutBtn.addEventListener("click", signOut);
+
+            checkLoginStatus();
+
+            const preview = document.getElementById("messagePreview");
+            const shareLink = document.getElementById("lineShareLink");
+            const copyBtn = document.getElementById("copyBtn");
+            const toast = document.getElementById("toast");
+            const modeDailyBtn = document.getElementById("modeDailyBtn");
+            const modeWeeklyBtn = document.getElementById("modeWeeklyBtn");
+
+            const GAS_BASE_URL = "https://script.google.com/macros/s/AKfycbzIuEVW5933NmQk9vpgqR0dXR1aZ-N-xGFHiWLtTBT0Jmv2Kskr1Q919MEfqJrfjoBEjg/exec";
+
+            function setModeButtons(activeMode) {
+                const isWeekly = activeMode === "weekly";
+                if (modeDailyBtn) {
+                    modeDailyBtn.setAttribute("aria-pressed", String(!isWeekly));
+                    modeDailyBtn.style.fontWeight = isWeekly ? "500" : "700";
+                }
+                if (modeWeeklyBtn) {
+                    modeWeeklyBtn.setAttribute("aria-pressed", String(isWeekly));
+                    modeWeeklyBtn.style.fontWeight = isWeekly ? "700" : "500";
+                }
+            }
+
+            let loadedMessageText = "";
+
+            function setShareButtonsEnabled(enabled) {
+                if (copyBtn) copyBtn.disabled = !enabled;
+                if (shareLink) {
+                    shareLink.style.pointerEvents = enabled ? "" : "none";
+                    shareLink.style.opacity = enabled ? "" : "0.5";
+                }
+            }
+
+            function loadDutyMessage(queryParam) {
+                loadedMessageText = "";
+                setShareButtonsEnabled(false);
+                preview.textContent = "等我一下，載入訊息中...";
+                const url = queryParam ? `${GAS_BASE_URL}?q=${encodeURIComponent(queryParam)}` : GAS_BASE_URL;
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 15000);
+                fetch(url, {
+                    signal: controller.signal,
+                    cache: "no-store"
+                })
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error("Network response was not ok");
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (!data || !data.message) {
+                            throw new Error(data && data.error ? data.error : "Empty message");
+                        }
+                        loadedMessageText = data.message;
+                        preview.textContent = data.message;
+                        setModeButtons(data.mode || (queryParam === "week" ? "weekly" : "daily"));
+                        const encodedMessage = encodeURIComponent(data.message);
+                        shareLink.href = `https://line.me/R/share?text=${encodedMessage}`;
+                        setShareButtonsEnabled(true);
+                    })
+                    .catch(error => {
+                        console.error("Error fetching data:", error);
+                        preview.textContent = "載入訊息失敗，請稍後再試。";
+                    })
+                    .finally(() => {
+                        clearTimeout(timeoutId);
+                    });
+            }
+
+            if (modeDailyBtn) modeDailyBtn.addEventListener("click", () => loadDutyMessage("duty"));
+            if (modeWeeklyBtn) modeWeeklyBtn.addEventListener("click", () => loadDutyMessage("week"));
+            loadDutyMessage("");
+
+            function showToast() {
+                toast.classList.add("show");
+                setTimeout(() => toast.classList.remove("show"), 1500);
+            }
+
+            function legacyCopy(text) {
+                const ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                ta.remove();
+            }
+
+            copyBtn.addEventListener("click", function (e) {
+                e.preventDefault();
+                if (!loadedMessageText) return;
+                const textToCopy = loadedMessageText;
+                const href = copyBtn.dataset.href;
+
+                const done = () => {
+                    showToast();
+                    setTimeout(() => window.open(href, "_blank"), 500);
+                };
+
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(textToCopy).then(done).catch(() => {
+                        legacyCopy(textToCopy);
+                        done();
+                    });
+                } else {
+                    legacyCopy(textToCopy);
+                    done();
+                }
+            });
         });
     </script>
 </body>
