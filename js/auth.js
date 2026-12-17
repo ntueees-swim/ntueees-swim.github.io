@@ -1,6 +1,7 @@
 const GOOGLE_CLIENT_ID = "248277490961-3ndv3e37se5i5s92tnrt7dg90d0jj2ih.apps.googleusercontent.com";
 const APP_SESSION_STORAGE_KEY = "swim_session_token";
 const APP_SESSION_EXP_KEY = "swim_session_expires_at";
+const USER_ROLE_HINT_KEY = "swim_user_role_hint";
 
 function handleCredentialResponse(response) {
     if (response.credential) {
@@ -119,6 +120,7 @@ function updateUIState(isLoggedIn) {
         if (googleSignInBtn) googleSignInBtn.style.display = 'block';
         if (userProfile) userProfile.classList.add('d-none');
     }
+    syncManageDropupRoleVisibility(isLoggedIn);
 }
 
 function getActiveAuthToken() {
@@ -149,6 +151,177 @@ function signOut() {
     localStorage.removeItem(APP_SESSION_EXP_KEY);
     localStorage.removeItem('google_credential');
     localStorage.removeItem('user_profile');
+    localStorage.removeItem(USER_ROLE_HINT_KEY);
     updateUIState(false);
     location.reload();
+}
+
+const COLOR_SCHEME_STORAGE_KEY = 'color-scheme';
+
+function readStoredColorScheme() {
+    try {
+        const val = localStorage.getItem(COLOR_SCHEME_STORAGE_KEY);
+        if (val === 'light' || val === 'dark') return val;
+    } catch (_) {
+        // Ignore storage errors
+    }
+    return 'system';
+}
+
+function getSystemDarkPreference() {
+    try {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    } catch (_) {
+        return false;
+    }
+}
+
+function applyColorSchemePreference(pref, persist) {
+    const resolved = pref === 'light' || pref === 'dark' ? pref : 'system';
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) {
+        meta.setAttribute('content', resolved === 'system' ? 'light dark' : resolved);
+    }
+    if (resolved === 'light' || resolved === 'dark') {
+        document.documentElement.dataset.theme = resolved;
+    } else {
+        delete document.documentElement.dataset.theme;
+    }
+
+    if (persist !== false) {
+        try {
+            if (resolved === 'light' || resolved === 'dark') {
+                localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, resolved);
+            } else {
+                localStorage.removeItem(COLOR_SCHEME_STORAGE_KEY);
+            }
+        } catch (_) {
+            // Ignore storage errors
+        }
+    }
+    syncAvatarThemeMenuUI(resolved);
+}
+
+function syncAvatarThemeMenuUI(pref) {
+    const resolved = pref || readStoredColorScheme();
+    const buttons = document.querySelectorAll('[data-theme-opt]');
+    buttons.forEach(function (btn) {
+        const isAct = btn.getAttribute('data-theme-opt') === resolved;
+        btn.classList.toggle('active', isAct);
+        btn.setAttribute('aria-pressed', String(isAct));
+    });
+    const hint = document.getElementById('themeMenuHint');
+    if (hint) {
+        if (resolved === 'light') {
+            hint.textContent = '淺色';
+        } else if (resolved === 'dark') {
+            hint.textContent = '深色';
+        } else {
+            hint.textContent = getSystemDarkPreference() ? '系統 (深)' : '系統 (淺)';
+        }
+    }
+}
+
+function syncManageDropupRoleVisibility(isLoggedInHint) {
+    const adminLink = document.getElementById('manageAdminConsoleLink');
+    if (!adminLink) return;
+    const hasToken = Boolean(typeof isLoggedInHint === 'boolean' ? isLoggedInHint : getActiveAuthToken());
+    if (!hasToken) {
+        adminLink.hidden = true;
+        return;
+    }
+    try {
+        const profile = JSON.parse(localStorage.getItem('user_profile') || '{}');
+        const hint = JSON.parse(localStorage.getItem(USER_ROLE_HINT_KEY) || 'null');
+        const profileEmail = String(profile.email || '').trim().toLowerCase();
+        const hintEmail = String((hint && hint.email) || '').trim().toLowerCase();
+        const role = hint && hint.role;
+        if (profileEmail && hintEmail === profileEmail && (role === 'admin' || role === 'auditor')) {
+            adminLink.textContent = role === 'auditor' ? '點名稽核員專區' : '管理人員專區';
+            adminLink.hidden = false;
+            return;
+        }
+    } catch (_) {
+        // Ignore storage errors
+    }
+    adminLink.hidden = true;
+}
+
+function initManageDropupMenu() {
+    const wrap = document.getElementById('manageTabWrap');
+    const triggerBtn = document.getElementById('manageTabBtn');
+    const menu = document.getElementById('manageDropupMenu');
+    if (!wrap || !triggerBtn || !menu || triggerBtn.dataset.manageBound === '1') {
+        syncManageDropupRoleVisibility();
+        return;
+    }
+    triggerBtn.dataset.manageBound = '1';
+
+    function closeMenu(restoreFocus) {
+        menu.hidden = true;
+        triggerBtn.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) triggerBtn.focus();
+    }
+
+    triggerBtn.addEventListener('click', function () {
+        const willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        triggerBtn.setAttribute('aria-expanded', String(willOpen));
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!menu.hidden && !wrap.contains(e.target)) {
+            closeMenu(false);
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !menu.hidden) {
+            closeMenu(true);
+        }
+    });
+
+    menu.addEventListener('click', function (e) {
+        if (e.target.closest('a, button')) {
+            closeMenu(false);
+        }
+    });
+
+    syncManageDropupRoleVisibility();
+}
+
+function initAvatarThemeMenu() {
+    applyColorSchemePreference(readStoredColorScheme(), false);
+    const buttons = document.querySelectorAll('[data-theme-opt]');
+    buttons.forEach(function (btn) {
+        if (btn.dataset.themeBound === '1') return;
+        btn.dataset.themeBound = '1';
+        btn.addEventListener('click', function () {
+            const nextPref = btn.getAttribute('data-theme-opt') || 'system';
+            applyColorSchemePreference(nextPref, true);
+        });
+    });
+    initManageDropupMenu();
+}
+
+if (!window.__swimThemeListenersBound) {
+    window.__swimThemeListenersBound = true;
+    window.addEventListener('storage', function (e) {
+        if (e.key !== null && e.key !== COLOR_SCHEME_STORAGE_KEY) return;
+        applyColorSchemePreference(readStoredColorScheme(), false);
+    });
+    if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (typeof mq.addEventListener === 'function') {
+            mq.addEventListener('change', function () {
+                syncAvatarThemeMenuUI(readStoredColorScheme());
+            });
+        }
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAvatarThemeMenu);
+} else {
+    initAvatarThemeMenu();
 }

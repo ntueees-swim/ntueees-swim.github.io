@@ -3,11 +3,15 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <script>try{var s=localStorage.getItem("color-scheme");if(s==="light"||s==="dark"){var m=document.querySelector('meta[name="color-scheme"]');if(m)m.content=s;document.documentElement.dataset.theme=s;}}catch(_){}</script>
+    <meta name="theme-color" content="#1A3A6B" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0E2240" media="(prefers-color-scheme: dark)">
     <title>動態行事曆 | 北小泳隊 (NTUEEES)</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" crossorigin href="./assets/swim-theme-BnUFg3Nx.css">
+  <link rel="stylesheet" crossorigin href="./assets/swim-theme-CEzrbJnG.css">
 </head>
 
 <body class="swim-page">
@@ -50,6 +54,17 @@
                 </button>
                 <div class="swim-menu" id="userMenu">
                     <div class="swim-menu-name" id="userName">User</div>
+                    <div class="swim-menu-section" role="group" aria-labelledby="themeMenuLabel">
+                        <div class="swim-menu-section-hdr">
+                            <span id="themeMenuLabel">外觀模式</span>
+                            <span class="swim-menu-section-sub" id="themeMenuHint">系統</span>
+                        </div>
+                        <div class="swim-theme-seg">
+                            <button type="button" class="swim-theme-opt active" data-theme-opt="system" aria-pressed="true">系統</button>
+                            <button type="button" class="swim-theme-opt" data-theme-opt="light" aria-pressed="false">淺色</button>
+                            <button type="button" class="swim-theme-opt" data-theme-opt="dark" aria-pressed="false">深色</button>
+                        </div>
+                    </div>
                     <button type="button" class="swim-menu-item" id="signOutBtn">登出 (Sign Out)</button>
                 </div>
             </div>
@@ -57,9 +72,9 @@
     </header>
 
     <main class="swim-main" id="contentWrapper">
-        <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-            <h1 class="swim-section-title" style="margin:0;">北小泳隊動態行事曆</h1>
-            <span id="calendarRangeHint" class="swim-field-hint" style="margin:0;font-weight:600;color:var(--swim-navy);"></span>
+        <div class="swim-cal-page-hdr">
+            <h1 class="swim-section-title">北小泳隊動態行事曆</h1>
+            <span id="calendarRangeHint" class="swim-range-hint"></span>
         </div>
 
         <div id="loadingState" class="swim-state">
@@ -116,6 +131,18 @@
             </svg>
             <span>LINE通知</span>
         </a>
+        <div class="swim-tab-manage-wrap" id="manageTabWrap">
+            <button type="button" class="swim-tab swim-tab-btn" id="manageTabBtn" aria-expanded="false" aria-controls="manageDropupMenu">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <span>管理</span>
+            </button>
+            <div id="manageDropupMenu" class="swim-dropup-menu" hidden>
+                <a id="manageAdminConsoleLink" class="swim-dropup-item" href="checkin.html?tab=admin" hidden>管理人員專區</a>
+                <a class="swim-dropup-item" href="attendance.html">我的出席紀錄</a>
+            </div>
+        </div>
     </nav>
 
     <script src="./js/auth.js"></script>
@@ -170,7 +197,7 @@
             const now = new Date();
             const win = getUpcomingWindow(now, FIXED_UPCOMING_MONTHS);
             if (rangeHintEl) {
-                rangeHintEl.textContent = `📅 顯示未來 ${FIXED_UPCOMING_MONTHS} 個月：${win.label}`;
+                rangeHintEl.textContent = `顯示未來 ${FIXED_UPCOMING_MONTHS} 個月：${win.label}`;
             }
 
             loadingEl.classList.remove("d-none");
