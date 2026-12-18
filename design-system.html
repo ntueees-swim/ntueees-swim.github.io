@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#0E2240" media="(prefers-color-scheme: dark)">
   <title>設計系統樣版 v2 | 北小泳隊 (NTUEEES)</title>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" crossorigin href="./assets/swim-theme-DesyC587.css">
+  <link rel="stylesheet" crossorigin href="./assets/swim-theme-9LwvRSRM.css">
 </head>
 
 <body class="swim-page">
@@ -25,7 +25,7 @@
     </div>
 
     <div class="swim-header-actions">
-      <a class="swim-btn-ghost" href="checkin.html">返回點名頁</a>
+      <a class="swim-btn-ghost" href="checkin.html">返回簽到頁</a>
     </div>
   </header>
 
@@ -147,7 +147,7 @@
       </div>
       <div class="swim-filters" style="padding:4px 0 0;">
         <button type="button" class="swim-f active" aria-pressed="true">全部隊員 <span>35</span></button>
-        <button type="button" class="swim-f" aria-pressed="false">未點名 <span>4</span></button>
+        <button type="button" class="swim-f" aria-pressed="false">未簽到 <span>4</span></button>
         <button type="button" class="swim-f" aria-pressed="false">簽到 <span>28</span></button>
         <button type="button" class="swim-f" aria-pressed="false">請假 <span>3</span></button>
       </div>
@@ -276,7 +276,7 @@
         <rect x="9" y="3" width="6" height="4" rx="1" ry="1" />
         <path d="M9 12l2 2 4-4" />
       </svg>
-      <span>點名</span>
+      <span>簽到</span>
     </a>
     <a class="swim-tab" href="duty.html">
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -311,6 +311,7 @@
       </button>
       <div id="manageDropupMenu" class="swim-dropup-menu" hidden>
         <a id="manageAdminConsoleLink" class="swim-dropup-item" href="checkin.html?tab=admin" hidden>管理人員專區</a>
+        <a id="manageAuditSheetLink" class="swim-dropup-item" href="checkin.html?mode=audit" hidden>稽核簽到表</a>
         <a class="swim-dropup-item" href="attendance.html">我的出席紀錄</a>
       </div>
     </div>

@@ -260,10 +260,12 @@ function syncAvatarThemeMenuUI(pref) {
 
 function syncManageDropupRoleVisibility(isLoggedInHint) {
     const adminLink = document.getElementById('manageAdminConsoleLink');
-    if (!adminLink) return;
+    const auditLink = document.getElementById('manageAuditSheetLink');
+    if (!adminLink && !auditLink) return;
     const hasToken = Boolean(typeof isLoggedInHint === 'boolean' ? isLoggedInHint : getActiveAuthToken());
     if (!hasToken) {
-        adminLink.hidden = true;
+        if (adminLink) adminLink.hidden = true;
+        if (auditLink) auditLink.hidden = true;
         return;
     }
     try {
@@ -273,14 +275,18 @@ function syncManageDropupRoleVisibility(isLoggedInHint) {
         const hintEmail = String((hint && hint.email) || '').trim().toLowerCase();
         const role = hint && hint.role;
         if (profileEmail && hintEmail === profileEmail && (role === 'admin' || role === 'auditor')) {
-            adminLink.textContent = role === 'auditor' ? '點名稽核員專區' : '管理人員專區';
-            adminLink.hidden = false;
+            if (adminLink) {
+                adminLink.textContent = role === 'auditor' ? '簽到稽核員專區' : '管理人員專區';
+                adminLink.hidden = false;
+            }
+            if (auditLink) auditLink.hidden = false;
             return;
         }
     } catch (_) {
         // Ignore storage errors
     }
-    adminLink.hidden = true;
+    if (adminLink) adminLink.hidden = true;
+    if (auditLink) auditLink.hidden = true;
 }
 
 function initManageDropupMenu() {
