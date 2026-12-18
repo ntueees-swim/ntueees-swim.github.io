@@ -2,6 +2,41 @@ const GOOGLE_CLIENT_ID = "248277490961-3ndv3e37se5i5s92tnrt7dg90d0jj2ih.apps.goo
 const APP_SESSION_STORAGE_KEY = "swim_session_token";
 const APP_SESSION_EXP_KEY = "swim_session_expires_at";
 const USER_ROLE_HINT_KEY = "swim_user_role_hint";
+const USER_SESSION_CACHE_PREFIXES = [
+    "swim_checkin_swr_v1:",
+    "swim_checkin_roster_swr_v1:",
+    "swim_my_30d_v2:",
+    "swim_my_swimmers_v1:",
+    "swim_duty_swap_ctx_v1:"
+];
+
+function hashSwrScope(scopeSource) {
+    const normalized = String(scopeSource || "").trim().toLowerCase();
+    let hash = 0x811c9dc5;
+    for (let i = 0; i < normalized.length; i++) {
+        hash ^= normalized.charCodeAt(i);
+        hash = Math.imul(hash, 0x01000193);
+    }
+    return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function clearAllUserSessionCaches() {
+    try {
+        if (typeof sessionStorage === "undefined" || !sessionStorage) return;
+        const keysToRemove = [];
+        for (let i = 0; i < sessionStorage.length; i++) {
+            const k = sessionStorage.key(i);
+            if (k && USER_SESSION_CACHE_PREFIXES.some(function (prefix) { return k.startsWith(prefix); })) {
+                keysToRemove.push(k);
+            }
+        }
+        keysToRemove.forEach(function (k) {
+            sessionStorage.removeItem(k);
+        });
+    } catch (_) {
+        // Ignore storage cleanup errors
+    }
+}
 
 function handleCredentialResponse(response) {
     if (response.credential) {
@@ -152,6 +187,7 @@ function signOut() {
     localStorage.removeItem('google_credential');
     localStorage.removeItem('user_profile');
     localStorage.removeItem(USER_ROLE_HINT_KEY);
+    clearAllUserSessionCaches();
     updateUIState(false);
     location.reload();
 }

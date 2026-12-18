@@ -11,7 +11,7 @@
     <title>早訓值班表 | 北小泳隊 (NTUEEES)</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" crossorigin href="./assets/swim-theme-CEzrbJnG.css">
+  <link rel="stylesheet" crossorigin href="./assets/swim-theme-DesyC587.css">
 </head>
 
 <body class="swim-page">
@@ -62,8 +62,17 @@
 
     <main class="swim-main swim-duty-main" id="mainContent">
         <div class="swim-duty-page-hdr">
-            <h1 class="swim-section-title">早訓家長值班表（近 2 個月）</h1>
-            <span id="dutyRangeHint" class="swim-range-hint"></span>
+            <div>
+                <h1 class="swim-section-title">早訓家長值班表（近 2 個月）</h1>
+                <span id="dutyRangeHint" class="swim-range-hint"></span>
+            </div>
+            <div class="swim-swr-bar">
+                <span id="dutySyncStatus" class="swim-swr-status is-syncing" aria-live="polite">
+                    <span class="swim-swr-dot" aria-hidden="true"></span>
+                    <span id="dutySyncStatusText">載入中…</span>
+                </span>
+                <button type="button" id="dutyRefreshBtn" class="swim-quick-btn">重新整理</button>
+            </div>
         </div>
 
         <!-- Logged-in Parent Family Identity Bar (shown once swap context resolves) -->
@@ -281,8 +290,12 @@
     <script>
         const GAS_BASE_URL = "https://script.google.com/macros/s/AKfycbzIuEVW5933NmQk9vpgqR0dXR1aZ-N-xGFHiWLtTBT0Jmv2Kskr1Q919MEfqJrfjoBEjg/exec";
         const ENDPOINT = GAS_BASE_URL + "?q=duty_schedule";
-        const SWR_CACHE_KEY = "swim_duty_v2_swr_v1";
-        const SWR_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
+        const LEGACY_SWR_CACHE_KEY = "swim_duty_v2_swr_v1";
+        const SWR_CACHE_KEY = "swim_duty_v2_swr_v2";
+        const SWR_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours localStorage SWR
+        const SWR_FRESH_WINDOW_MS = 5 * 60 * 1000; // 5 minutes fresh skip window
+        const SWAP_CTX_PREFIX = "swim_duty_swap_ctx_v1:";
+        const SWAP_CTX_MAX_AGE_MS = 3 * 60 * 60 * 1000; // 3 hours sessionStorage SWR
 
         let allScheduleRows = [];
         let activeFilterMode = "training_and_off";
@@ -291,7 +304,81 @@
         let activeSwapTarget = null; // { date, family, row }
         let lastLineShareText = "";
         let toastTimer = null;
+        let lastScheduleSig = "";
+        let lastSwapSig = "";
         const todayYMD = formatLocalYMD(new Date());
+
+        function formatSyncHHMM(epochMs) {
+            if (!epochMs) return "";
+            const d = new Date(epochMs);
+            return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        }
+
+        function setDutySyncStatus(state, epochMs) {
+            const pillEl = document.getElementById("dutySyncStatus");
+            const txtEl = document.getElementById("dutySyncStatusText");
+            if (!pillEl || !txtEl) return;
+            pillEl.classList.remove("is-syncing", "is-synced", "is-cached");
+            pillEl.classList.add("is-" + state);
+            if (state === "syncing") {
+                txtEl.textContent = "更新最新資料中…";
+            } else {
+                const hhmm = formatSyncHHMM(epochMs || Date.now());
+                txtEl.textContent = "已同步" + (hhmm ? " " + hhmm : "");
+            }
+        }
+
+        function getSwapCtxStorageKey() {
+            let scope = "";
+            try {
+                const prof = JSON.parse(localStorage.getItem("user_profile") || "{}");
+                if (prof && prof.email) scope = String(prof.email).trim().toLowerCase();
+            } catch (_) {
+                // Ignore
+            }
+            if (!scope && typeof getActiveAuthToken === "function") {
+                scope = getActiveAuthToken();
+            }
+            if (!scope) return "";
+            const h = typeof hashSwrScope === "function" ? hashSwrScope(scope) : scope;
+            return SWAP_CTX_PREFIX + h;
+        }
+
+        function readSwapCtxSwr() {
+            try {
+                const key = getSwapCtxStorageKey();
+                if (!key) return null;
+                const raw = sessionStorage.getItem(key);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.payload || typeof parsed.cachedAt !== "number") return null;
+                const age = Date.now() - parsed.cachedAt;
+                if (age > SWAP_CTX_MAX_AGE_MS) {
+                    sessionStorage.removeItem(key);
+                    return null;
+                }
+                return {
+                    cachedAt: parsed.cachedAt,
+                    isFresh: age >= 0 && age < SWR_FRESH_WINDOW_MS,
+                    payload: parsed.payload
+                };
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function writeSwapCtxSwr(payload) {
+            try {
+                const key = getSwapCtxStorageKey();
+                if (!key || !payload || !payload.ok) return;
+                sessionStorage.setItem(key, JSON.stringify({
+                    cachedAt: Date.now(),
+                    payload: payload
+                }));
+            } catch (_) {
+                // Ignore quota errors
+            }
+        }
 
         function showToast(msg, durationMs) {
             const toastEl = document.getElementById("toast");
@@ -306,24 +393,35 @@
 
         function readLocalSwr() {
             try {
-                const raw = sessionStorage.getItem(SWR_CACHE_KEY);
+                try { sessionStorage.removeItem(LEGACY_SWR_CACHE_KEY); } catch (_) {}
+                const raw = localStorage.getItem(SWR_CACHE_KEY);
                 if (!raw) return null;
                 const parsed = JSON.parse(raw);
-                if (!parsed || !Array.isArray(parsed.rows) || Date.now() - Number(parsed.cachedAt || 0) > SWR_MAX_AGE_MS) {
-                    sessionStorage.removeItem(SWR_CACHE_KEY);
+                if (!parsed || !Array.isArray(parsed.rows) || typeof parsed.cachedAt !== "number") {
+                    localStorage.removeItem(SWR_CACHE_KEY);
                     return null;
                 }
-                return parsed.payload;
+                const age = Date.now() - parsed.cachedAt;
+                if (age > SWR_MAX_AGE_MS) {
+                    localStorage.removeItem(SWR_CACHE_KEY);
+                    return null;
+                }
+                return {
+                    cachedAt: parsed.cachedAt,
+                    isFresh: age >= 0 && age < SWR_FRESH_WINDOW_MS,
+                    payload: parsed.payload
+                };
             } catch (_) {
                 return null;
             }
         }
 
         function writeLocalSwr(payload) {
+            const nowMs = Date.now();
             try {
                 if (payload && Array.isArray(payload.rows)) {
-                    sessionStorage.setItem(SWR_CACHE_KEY, JSON.stringify({
-                        cachedAt: Date.now(),
+                    localStorage.setItem(SWR_CACHE_KEY, JSON.stringify({
+                        cachedAt: nowMs,
                         rows: payload.rows,
                         payload: payload
                     }));
@@ -331,6 +429,7 @@
             } catch (_) {
                 // Ignore storage quota errors
             }
+            return nowMs;
         }
 
         async function postGasAction(payload) {
@@ -361,12 +460,27 @@
             }
         }
 
-        async function fetchSwapContextIfSignedIn(silent) {
+        async function fetchSwapContextIfSignedIn(silent, forceNetwork) {
             const token = typeof getActiveAuthToken === "function" ? getActiveAuthToken() : "";
             if (!token) {
                 swapContext = null;
+                lastSwapSig = "";
                 updateMyFamilyBanner();
                 return null;
+            }
+
+            const cachedCtx = !forceNetwork ? readSwapCtxSwr() : null;
+            if (cachedCtx && cachedCtx.payload) {
+                const cSig = JSON.stringify(cachedCtx.payload);
+                if (cSig !== lastSwapSig) {
+                    lastSwapSig = cSig;
+                    swapContext = cachedCtx.payload;
+                    updateMyFamilyBanner();
+                    if (allScheduleRows.length > 0) renderScheduleView();
+                }
+                if (cachedCtx.isFresh) {
+                    return cachedCtx.payload;
+                }
             }
 
             try {
@@ -378,14 +492,22 @@
                     upgradeAppSessionToken(res.sessionToken, res.sessionExpiresAt);
                 }
                 if (res && res.ok) {
-                    swapContext = res;
-                    updateMyFamilyBanner();
-                    renderScheduleView();
+                    writeSwapCtxSwr(res);
+                    const nextSig = JSON.stringify(res);
+                    if (nextSig !== lastSwapSig) {
+                        lastSwapSig = nextSig;
+                        swapContext = res;
+                        updateMyFamilyBanner();
+                        if (allScheduleRows.length > 0) renderScheduleView();
+                    }
                     return res;
                 }
                 if (!silent) return res;
-                return null;
+                return cachedCtx ? cachedCtx.payload : null;
             } catch (err) {
+                if (cachedCtx && cachedCtx.payload && silent) {
+                    return cachedCtx.payload;
+                }
                 if (!silent) {
                     return { ok: false, error: err && err.message ? err.message : "無法連線至雲端伺服器" };
                 }
@@ -490,13 +612,26 @@
             const errorTextEl = document.getElementById("errorAlertText");
 
             const cached = !forceNetwork ? readLocalSwr() : null;
-            if (cached) {
-                applyPayloadToUi(cached);
+            if (cached && cached.payload) {
+                const sig = JSON.stringify({
+                    s: cached.payload.startDate,
+                    e: cached.payload.endDate,
+                    r: cached.payload.rows
+                });
+                if (sig !== lastScheduleSig) {
+                    lastScheduleSig = sig;
+                    applyPayloadToUi(cached.payload);
+                }
+                if (cached.isFresh) {
+                    setDutySyncStatus("cached", cached.cachedAt);
+                    return;
+                }
             } else {
                 if (loadingEl) loadingEl.classList.remove("d-none");
                 if (errorEl) errorEl.classList.add("d-none");
             }
 
+            setDutySyncStatus("syncing");
             try {
                 const resp = await fetch(ENDPOINT);
                 if (!resp.ok) throw new Error("HTTP " + resp.status);
@@ -504,10 +639,22 @@
                 if (!data || data.ok === false) {
                     throw new Error((data && data.error) || "後端回應異常");
                 }
-                writeLocalSwr(data);
-                applyPayloadToUi(data);
+                const savedAt = writeLocalSwr(data);
+                const nextSig = JSON.stringify({
+                    s: data.startDate,
+                    e: data.endDate,
+                    r: data.rows
+                });
+                if (nextSig !== lastScheduleSig) {
+                    lastScheduleSig = nextSig;
+                    applyPayloadToUi(data);
+                }
+                setDutySyncStatus("synced", savedAt);
             } catch (err) {
-                if (cached) return;
+                if (cached && cached.payload) {
+                    setDutySyncStatus("cached", cached.cachedAt);
+                    return;
+                }
                 console.error("Failed to fetch 5_Calendar_v2 duty schedule:", err);
                 if (loadingEl) loadingEl.classList.add("d-none");
                 if (errorTextEl) {
@@ -619,7 +766,7 @@
             }
 
             loadingEl.classList.remove("d-none");
-            const ctx = await fetchSwapContextIfSignedIn(false);
+            const ctx = await fetchSwapContextIfSignedIn(false, true);
             loadingEl.classList.add("d-none");
 
             if (!ctx || !ctx.ok) {
@@ -776,6 +923,8 @@
                     }
                     nextSlots.add(activeSwapTarget.date + "|" + activeSwapTarget.family);
                     swapContext.pendingSwapSlots = Array.from(nextSlots);
+                    lastSwapSig = JSON.stringify(swapContext);
+                    writeSwapCtxSwr(swapContext);
                     renderScheduleView();
                 }
 
@@ -827,7 +976,7 @@
         }
 
         window.onLoginSuccess = function () {
-            fetchSwapContextIfSignedIn(true);
+            fetchSwapContextIfSignedIn(true, true);
         };
 
         document.addEventListener("DOMContentLoaded", function () {
@@ -941,9 +1090,23 @@
                 });
             }
 
-            loadDutySchedule(false).then(function () {
-                fetchSwapContextIfSignedIn(true);
-            });
+            const dutyRefreshBtn = document.getElementById("dutyRefreshBtn");
+            if (dutyRefreshBtn) {
+                dutyRefreshBtn.addEventListener("click", function () {
+                    loadDutySchedule(true);
+                    fetchSwapContextIfSignedIn(true, true);
+                });
+            }
+
+            // Hydrate cached swapContext before schedule so initial paint already includes my-family banner & swap badges, then run network checks in parallel
+            const warmSwap = readSwapCtxSwr();
+            if (warmSwap && warmSwap.payload && typeof getActiveAuthToken === "function" && getActiveAuthToken()) {
+                swapContext = warmSwap.payload;
+                lastSwapSig = JSON.stringify(warmSwap.payload);
+                updateMyFamilyBanner();
+            }
+            loadDutySchedule(false);
+            fetchSwapContextIfSignedIn(true, false);
         });
     </script>
 </body>

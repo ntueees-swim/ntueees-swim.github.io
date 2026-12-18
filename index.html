@@ -11,7 +11,7 @@
     <title>LINE 泳訓通知 | 北小泳隊 (NTUEEES)</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" crossorigin href="./assets/swim-theme-CEzrbJnG.css">
+  <link rel="stylesheet" crossorigin href="./assets/swim-theme-DesyC587.css">
 </head>
 
 <body class="swim-page">
@@ -61,7 +61,16 @@
     </header>
 
     <main class="swim-main" id="mainContent">
-        <h1 class="swim-section-title">LINE 泳訓通知</h1>
+        <div class="swim-duty-page-hdr">
+            <h1 class="swim-section-title">LINE 泳訓通知</h1>
+            <div class="swim-swr-bar">
+                <span id="lineSyncStatus" class="swim-swr-status is-syncing" aria-live="polite">
+                    <span class="swim-swr-dot" aria-hidden="true"></span>
+                    <span id="lineSyncStatusText">載入中…</span>
+                </span>
+                <button type="button" id="lineRefreshBtn" class="swim-quick-btn">重新整理</button>
+            </div>
+        </div>
 
         <section class="swim-panel" aria-labelledby="previewHeading">
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
@@ -173,8 +182,70 @@
             const toast = document.getElementById("toast");
             const modeDailyBtn = document.getElementById("modeDailyBtn");
             const modeWeeklyBtn = document.getElementById("modeWeeklyBtn");
+            const lineRefreshBtn = document.getElementById("lineRefreshBtn");
 
             const GAS_BASE_URL = "https://script.google.com/macros/s/AKfycbzIuEVW5933NmQk9vpgqR0dXR1aZ-N-xGFHiWLtTBT0Jmv2Kskr1Q919MEfqJrfjoBEjg/exec";
+            const LINE_SWR_PREFIX = "swim_line_msg_swr_v1:";
+            const LINE_SWR_MAX_AGE_MS = 6 * 60 * 60 * 1000; // 6 hours localStorage SWR
+            const LINE_SWR_FRESH_WINDOW_MS = 5 * 60 * 1000; // 5 minutes fresh skip window
+            let currentQueryParam = "";
+
+            function formatLineSyncTime(epochMs) {
+                if (!epochMs) return "";
+                const d = new Date(epochMs);
+                return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+            }
+
+            function setLineSyncStatus(state, epochMs) {
+                const pill = document.getElementById("lineSyncStatus");
+                const txt = document.getElementById("lineSyncStatusText");
+                if (!pill || !txt) return;
+                pill.classList.remove("is-syncing", "is-synced", "is-cached");
+                pill.classList.add("is-" + state);
+                if (state === "syncing") {
+                    txt.textContent = "更新最新資料中…";
+                } else {
+                    const hhmm = formatLineSyncTime(epochMs || Date.now());
+                    txt.textContent = "已同步" + (hhmm ? " " + hhmm : "");
+                }
+            }
+
+            function readLineSwr(modeKey) {
+                try {
+                    const raw = localStorage.getItem(LINE_SWR_PREFIX + modeKey);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || !parsed.payload || typeof parsed.cachedAt !== "number") {
+                        localStorage.removeItem(LINE_SWR_PREFIX + modeKey);
+                        return null;
+                    }
+                    const age = Date.now() - parsed.cachedAt;
+                    if (age > LINE_SWR_MAX_AGE_MS) {
+                        localStorage.removeItem(LINE_SWR_PREFIX + modeKey);
+                        return null;
+                    }
+                    return {
+                        cachedAt: parsed.cachedAt,
+                        isFresh: age >= 0 && age < LINE_SWR_FRESH_WINDOW_MS,
+                        payload: parsed.payload
+                    };
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            function writeLineSwr(modeKey, payload) {
+                const nowMs = Date.now();
+                try {
+                    localStorage.setItem(LINE_SWR_PREFIX + modeKey, JSON.stringify({
+                        cachedAt: nowMs,
+                        payload: payload
+                    }));
+                } catch (_) {
+                    // Ignore storage quota errors
+                }
+                return nowMs;
+            }
 
             function setModeButtons(activeMode) {
                 const isWeekly = activeMode === "weekly";
@@ -198,16 +269,41 @@
                 }
             }
 
-            function loadDutyMessage(queryParam) {
-                loadedMessageText = "";
-                setShareButtonsEnabled(false);
-                preview.textContent = "等我一下，載入訊息中...";
-                const url = queryParam ? `${GAS_BASE_URL}?q=${encodeURIComponent(queryParam)}` : GAS_BASE_URL;
+            function applyLinePayloadToUi(data, queryParam) {
+                if (!data || !data.message) return;
+                if (loadedMessageText !== data.message) {
+                    loadedMessageText = data.message;
+                    preview.textContent = data.message;
+                    const encodedMessage = encodeURIComponent(data.message);
+                    shareLink.href = `https://line.me/R/share?text=${encodedMessage}`;
+                }
+                setModeButtons(data.mode || (queryParam === "week" ? "weekly" : "daily"));
+                setShareButtonsEnabled(true);
+            }
+
+            function loadDutyMessage(queryParam, forceNetwork) {
+                currentQueryParam = queryParam || "";
+                const modeKey = currentQueryParam || "auto";
+                const cached = !forceNetwork ? readLineSwr(modeKey) : null;
+
+                if (cached && cached.payload && cached.payload.message) {
+                    applyLinePayloadToUi(cached.payload, currentQueryParam);
+                    if (cached.isFresh) {
+                        setLineSyncStatus("cached", cached.cachedAt);
+                        return;
+                    }
+                } else {
+                    loadedMessageText = "";
+                    setShareButtonsEnabled(false);
+                    preview.textContent = "等我一下，載入訊息中...";
+                }
+
+                setLineSyncStatus("syncing");
+                const url = currentQueryParam ? `${GAS_BASE_URL}?q=${encodeURIComponent(currentQueryParam)}` : GAS_BASE_URL;
                 const controller = new AbortController();
                 const timeoutId = setTimeout(() => controller.abort(), 15000);
                 fetch(url, {
-                    signal: controller.signal,
-                    cache: "no-store"
+                    signal: controller.signal
                 })
                     .then(response => {
                         if (!response.ok) {
@@ -219,14 +315,15 @@
                         if (!data || !data.message) {
                             throw new Error(data && data.error ? data.error : "Empty message");
                         }
-                        loadedMessageText = data.message;
-                        preview.textContent = data.message;
-                        setModeButtons(data.mode || (queryParam === "week" ? "weekly" : "daily"));
-                        const encodedMessage = encodeURIComponent(data.message);
-                        shareLink.href = `https://line.me/R/share?text=${encodedMessage}`;
-                        setShareButtonsEnabled(true);
+                        const savedAt = writeLineSwr(modeKey, data);
+                        applyLinePayloadToUi(data, currentQueryParam);
+                        setLineSyncStatus("synced", savedAt);
                     })
                     .catch(error => {
+                        if (cached && cached.payload && cached.payload.message) {
+                            setLineSyncStatus("cached", cached.cachedAt);
+                            return;
+                        }
                         console.error("Error fetching data:", error);
                         preview.textContent = "載入訊息失敗，請稍後再試。";
                     })
@@ -235,9 +332,10 @@
                     });
             }
 
-            if (modeDailyBtn) modeDailyBtn.addEventListener("click", () => loadDutyMessage("duty"));
-            if (modeWeeklyBtn) modeWeeklyBtn.addEventListener("click", () => loadDutyMessage("week"));
-            loadDutyMessage("");
+            if (modeDailyBtn) modeDailyBtn.addEventListener("click", () => loadDutyMessage("duty", false));
+            if (modeWeeklyBtn) modeWeeklyBtn.addEventListener("click", () => loadDutyMessage("week", false));
+            if (lineRefreshBtn) lineRefreshBtn.addEventListener("click", () => loadDutyMessage(currentQueryParam, true));
+            loadDutyMessage("", false);
 
             function showToast() {
                 toast.classList.add("show");

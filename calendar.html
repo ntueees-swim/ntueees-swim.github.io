@@ -11,7 +11,7 @@
     <title>動態行事曆 | 北小泳隊 (NTUEEES)</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <link rel="stylesheet" crossorigin href="./assets/swim-theme-CEzrbJnG.css">
+  <link rel="stylesheet" crossorigin href="./assets/swim-theme-DesyC587.css">
 </head>
 
 <body class="swim-page">
@@ -73,8 +73,17 @@
 
     <main class="swim-main" id="contentWrapper">
         <div class="swim-cal-page-hdr">
-            <h1 class="swim-section-title">北小泳隊動態行事曆</h1>
-            <span id="calendarRangeHint" class="swim-range-hint"></span>
+            <div>
+                <h1 class="swim-section-title">北小泳隊動態行事曆</h1>
+                <span id="calendarRangeHint" class="swim-range-hint"></span>
+            </div>
+            <div class="swim-swr-bar">
+                <span id="calendarSyncStatus" class="swim-swr-status is-syncing" aria-live="polite">
+                    <span class="swim-swr-dot" aria-hidden="true"></span>
+                    <span id="calendarSyncStatusText">載入中…</span>
+                </span>
+                <button type="button" id="calendarRefreshBtn" class="swim-quick-btn">重新整理</button>
+            </div>
         </div>
 
         <div id="loadingState" class="swim-state">
@@ -165,14 +174,78 @@
         if (signOutBtn) signOutBtn.addEventListener("click", signOut);
 
         const retryBtn = document.getElementById("retryBtn");
-        if (retryBtn) retryBtn.addEventListener("click", () => location.reload());
+        if (retryBtn) retryBtn.addEventListener("click", () => initCalendar(true));
+
+        const calendarRefreshBtn = document.getElementById("calendarRefreshBtn");
+        if (calendarRefreshBtn) calendarRefreshBtn.addEventListener("click", () => initCalendar(true));
     </script>
 
     <script>
         const ENDPOINT = "https://script.google.com/macros/s/AKfycbzIuEVW5933NmQk9vpgqR0dXR1aZ-N-xGFHiWLtTBT0Jmv2Kskr1Q919MEfqJrfjoBEjg/exec?q=calendar";
+        const CAL_SWR_KEY = "swim_team_calendar_swr_v1";
+        const CAL_SWR_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days localStorage SWR
+        const CAL_SWR_FRESH_WINDOW_MS = 10 * 60 * 1000; // 10 minutes fresh window
+        let lastCalendarSig = "";
+
+        function formatCalSyncTime(epochMs) {
+            if (!epochMs) return "";
+            const d = new Date(epochMs);
+            return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        }
+
+        function setCalendarSyncStatus(state, epochMs) {
+            const pill = document.getElementById("calendarSyncStatus");
+            const txt = document.getElementById("calendarSyncStatusText");
+            if (!pill || !txt) return;
+            pill.classList.remove("is-syncing", "is-synced", "is-cached");
+            pill.classList.add("is-" + state);
+            if (state === "syncing") {
+                txt.textContent = "更新最新資料中…";
+            } else {
+                const hhmm = formatCalSyncTime(epochMs || Date.now());
+                txt.textContent = "已同步" + (hhmm ? " " + hhmm : "");
+            }
+        }
+
+        function readCalendarSwr() {
+            try {
+                const raw = localStorage.getItem(CAL_SWR_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.payload || typeof parsed.cachedAt !== "number") {
+                    localStorage.removeItem(CAL_SWR_KEY);
+                    return null;
+                }
+                const age = Date.now() - parsed.cachedAt;
+                if (age > CAL_SWR_MAX_AGE_MS) {
+                    localStorage.removeItem(CAL_SWR_KEY);
+                    return null;
+                }
+                return {
+                    cachedAt: parsed.cachedAt,
+                    isFresh: age >= 0 && age < CAL_SWR_FRESH_WINDOW_MS,
+                    payload: parsed.payload
+                };
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function writeCalendarSwr(payload) {
+            const nowMs = Date.now();
+            try {
+                localStorage.setItem(CAL_SWR_KEY, JSON.stringify({
+                    cachedAt: nowMs,
+                    payload: payload
+                }));
+            } catch (_) {
+                // Ignore storage quota errors
+            }
+            return nowMs;
+        }
 
         window.initPage = function () {
-            initCalendar();
+            initCalendar(false);
         };
 
         function renderTableRows(targetEl, events, now) {
@@ -184,15 +257,49 @@
             targetEl.innerHTML = events.map(ev => buildEventCardHtml(ev, now)).join("");
         }
 
-        async function initCalendar() {
+        function applyCalendarPayloadToUi(data, now) {
             const loadingEl = document.getElementById("loadingState");
             const errorEl = document.getElementById("errorState");
             const containerEl = document.getElementById("calendarContainer");
             const calendarRowsEl = document.getElementById("calendarRows");
             const supplementSectionEl = document.getElementById("supplementSection");
             const supplementRowsEl = document.getElementById("supplementRows");
-            const rangeHintEl = document.getElementById("calendarRangeHint");
             const gcalBtn = document.getElementById("gcalSubscribeBtn");
+
+            const normalized = normalizeCalendarData(data);
+            const rawMainEvents = normalized.mainEvents.slice().sort(compareByDateAsc);
+            const rawSupplementEvents = normalized.supplementEvents.slice().sort(compareByDateAsc);
+
+            const mainEvents = filterUpcoming(rawMainEvents, now, FIXED_UPCOMING_MONTHS);
+            const supplementEvents = filterUpcoming(rawSupplementEvents, now, FIXED_UPCOMING_MONTHS);
+
+            renderTableRows(calendarRowsEl, mainEvents, now);
+
+            if (supplementEvents.length > 0) {
+                renderTableRows(supplementRowsEl, supplementEvents, now);
+                supplementSectionEl.classList.remove("d-none");
+            } else {
+                supplementSectionEl.classList.add("d-none");
+            }
+
+            if (
+                data.googleCalendarLink &&
+                /^https:\/\/calendar\.google\.com\//i.test(String(data.googleCalendarLink)) &&
+                gcalBtn
+            ) {
+                gcalBtn.href = data.googleCalendarLink;
+                gcalBtn.classList.remove("d-none");
+            }
+
+            loadingEl.classList.add("d-none");
+            errorEl.classList.add("d-none");
+            containerEl.classList.remove("d-none");
+        }
+
+        async function initCalendar(forceNetwork) {
+            const loadingEl = document.getElementById("loadingState");
+            const errorEl = document.getElementById("errorState");
+            const rangeHintEl = document.getElementById("calendarRangeHint");
 
             const now = new Date();
             const win = getUpcomingWindow(now, FIXED_UPCOMING_MONTHS);
@@ -200,15 +307,29 @@
                 rangeHintEl.textContent = `顯示未來 ${FIXED_UPCOMING_MONTHS} 個月：${win.label}`;
             }
 
-            loadingEl.classList.remove("d-none");
+            const cached = !forceNetwork ? readCalendarSwr() : null;
+            if (cached && cached.payload) {
+                const cSig = JSON.stringify(cached.payload);
+                if (cSig !== lastCalendarSig) {
+                    lastCalendarSig = cSig;
+                    applyCalendarPayloadToUi(cached.payload, now);
+                }
+                if (cached.isFresh) {
+                    setCalendarSyncStatus("cached", cached.cachedAt);
+                    return;
+                }
+            } else {
+                loadingEl.classList.remove("d-none");
+                errorEl.classList.add("d-none");
+            }
 
+            setCalendarSyncStatus("syncing");
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 20000);
 
             try {
                 const response = await fetch(ENDPOINT, {
-                    signal: controller.signal,
-                    cache: "no-store"
+                    signal: controller.signal
                 });
                 if (!response.ok) throw new Error("Network response error");
                 const data = await response.json();
@@ -216,34 +337,18 @@
                     throw new Error((data && data.error) || "Invalid data format");
                 }
 
-                const normalized = normalizeCalendarData(data);
-                const rawMainEvents = normalized.mainEvents.slice().sort(compareByDateAsc);
-                const rawSupplementEvents = normalized.supplementEvents.slice().sort(compareByDateAsc);
-
-                const mainEvents = filterUpcoming(rawMainEvents, now, FIXED_UPCOMING_MONTHS);
-                const supplementEvents = filterUpcoming(rawSupplementEvents, now, FIXED_UPCOMING_MONTHS);
-
-                renderTableRows(calendarRowsEl, mainEvents, now);
-
-                if (supplementEvents.length > 0) {
-                    renderTableRows(supplementRowsEl, supplementEvents, now);
-                    supplementSectionEl.classList.remove("d-none");
-                } else {
-                    supplementSectionEl.classList.add("d-none");
+                const savedAt = writeCalendarSwr(data);
+                const nextSig = JSON.stringify(data);
+                if (nextSig !== lastCalendarSig) {
+                    lastCalendarSig = nextSig;
+                    applyCalendarPayloadToUi(data, now);
                 }
-
-                if (
-                    data.googleCalendarLink &&
-                    /^https:\/\/calendar\.google\.com\//i.test(String(data.googleCalendarLink)) &&
-                    gcalBtn
-                ) {
-                    gcalBtn.href = data.googleCalendarLink;
-                    gcalBtn.classList.remove("d-none");
-                }
-
-                loadingEl.classList.add("d-none");
-                containerEl.classList.remove("d-none");
+                setCalendarSyncStatus("synced", savedAt);
             } catch (err) {
+                if (cached && cached.payload) {
+                    setCalendarSyncStatus("cached", cached.cachedAt);
+                    return;
+                }
                 console.error("Fetch Error:", err);
                 loadingEl.classList.add("d-none");
                 errorEl.classList.remove("d-none");
